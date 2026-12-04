@@ -1,0 +1,10 @@
+material_id,nome,categoria,unidade
+MAT01,Betão C25/30,Betão,m3
+MAT02,Varão de aço A500,Aço,ton
+MAT03,Tijolo cerâmico,Cerâmica,milheiro
+MAT04,Janela de alumínio,Caixilharias,un
+MAT05,Porta exterior,Caixilharias,un
+MAT06,Isolamento térmico XPS,Isolamentos,m2
+MAT07,Cabo elétrico,Material elétrico,m
+MAT08,Tubagem PPR,Canalização,m
+MAT09,Laje pré-fabricada,Pré-fabricados,m2

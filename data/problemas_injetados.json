@@ -1,0 +1,21 @@
+{
+  "fim": "2026-12-03",
+  "registos_diarios": {
+    "nulos_avanco_real": 5,
+    "nulos_custo": 4,
+    "avanco_fora_intervalo": 3,
+    "horas_fora_intervalo": 3,
+    "chuva_fora_intervalo": 3,
+    "obra_id_orfao": 3,
+    "duplicados": 6
+  },
+  "encomendas": {
+    "entrega_antes_da_encomenda": 3,
+    "nulos_quantidade": 3,
+    "quantidade_negativa": 2,
+    "fornecedor_id_orfao": 3,
+    "material_id_orfao": 2,
+    "duplicados": 3
+  },
+  "obra_sem_reporte_recente": "OBR03 (6 dias)"
+}

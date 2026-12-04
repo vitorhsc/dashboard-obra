@@ -1,0 +1,4 @@
+obra_id,nome,cidade,tipo,data_inicio,data_fim_prevista,orcamento_total
+OBR01,Edifício Residencial Braga,Braga,Residencial,2026-06-06,2027-07-31,4200000
+OBR02,Escola Porto,Porto,Equipamento público,2026-06-20,2027-10-13,6800000
+OBR03,Pavilhão Industrial Guimarães,Guimarães,Industrial,2026-07-06,2027-05-02,2900000

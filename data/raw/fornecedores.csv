@@ -1,0 +1,9 @@
+fornecedor_id,nome,categoria
+FOR01,"Betões Alfa, Lda",Betão
+FOR02,"Aços Beta, SA",Aço
+FOR03,"Cerâmicas Gama, Lda",Cerâmica
+FOR04,"Caixilharias Delta, Lda",Caixilharias
+FOR05,"Isolamentos Épsilon, Lda",Isolamentos
+FOR06,"Eletricidade Zeta, SA",Material elétrico
+FOR07,"Canalizações Eta, Lda",Canalização
+FOR08,"Pré-Fabricados Teta, SA",Pré-fabricados

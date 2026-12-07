@@ -112,11 +112,82 @@ display(dq.orderBy("tabela", "camada", "regra"))
 
 # COMMAND ----------
 
+def gravar_delta(df, tabela):
+    (df.write.format("delta").mode("overwrite").option("overwriteSchema", "true")
+       .saveAsTable(f"{CATALOGO}.silver.{tabela}"))
+
+for tabela, regras in REGRAS.items():
+    df = spark.table(f"{CATALOGO}.silver.{tabela}")
+
+    # Para cada regra: o nome da regra se a linha falha, nulo se passa.
+    # Depois tiramos os nulos, e ficam só os motivos reais.
+    motivos = F.filter(
+        F.array(*[F.when(condicao, F.lit(nome)) for nome, condicao in regras]),
+        lambda m: m.isNotNull(),
+    )
+    marcado = df.withColumn("motivos", motivos)
+
+    valido = marcado.filter(F.size("motivos") == 0).drop("motivos")
+    quarentena = marcado.filter(F.size("motivos") > 0)
+
+    gravar_delta(valido, f"{tabela}_valido")
+    gravar_delta(quarentena, f"{tabela}_quarentena")
+
+    print(f"{tabela:20s} total={df.count():4d}  valido={valido.count():4d}  quarentena={quarentena.count():3d}")
+
+# COMMAND ----------
+
 # MAGIC %sql
-# MAGIC SELECT 'bronze' AS camada, COUNT(*) AS linhas FROM workspace.bronze.registos_diarios
-# MAGIC UNION ALL
-# MAGIC SELECT 'silver', COUNT(*) FROM workspace.silver.registos_diarios;
-# MAGIC
+# MAGIC SELECT registo_id, motivos FROM workspace.silver.registos_diarios_quarentena LIMIT 10;
+
+# COMMAND ----------
+
+MAX_ATRASO_DIAS = 3
+
+registos_validos = spark.table(f"{CATALOGO}.silver.registos_diarios_valido")
+
+ultimo_por_obra = registos_validos.groupBy("obra_id").agg(F.max("data").alias("ultimo_registo"))
+data_referencia = registos_validos.agg(F.max("data")).first()[0]   # o dia mais recente de todos
+
+frescura = (
+    ultimo_por_obra
+    .withColumn("data_referencia", F.lit(data_referencia))
+    .withColumn("dias_de_atraso", F.datediff("data_referencia", "ultimo_registo"))
+    .withColumn("estado", F.when(F.col("dias_de_atraso") > MAX_ATRASO_DIAS, "FALHA").otherwise("OK"))
+)
+
+gravar_delta(frescura, "dq_frescura")
+display(frescura.orderBy("obra_id"))
+
+# COMMAND ----------
+
+from datetime import datetime
+
+agora = datetime.now()
+LIMITE_QUARENTENA_PCT = 5.0
+
+linhas = []
+for tabela in REGRAS:
+    total = spark.table(f"{CATALOGO}.silver.{tabela}").count()
+    quarentena = spark.table(f"{CATALOGO}.silver.{tabela}_quarentena").count()
+    pct = round(100 * quarentena / total, 2)
+    linhas.append((agora, f"% em quarentena: {tabela}", pct, LIMITE_QUARENTENA_PCT,
+                   "FALHA" if pct > LIMITE_QUARENTENA_PCT else "OK"))
+
+n_desatualizadas = frescura.filter(F.col("estado") == "FALHA").count()
+linhas.append((agora, f"obras sem dados há mais de {MAX_ATRASO_DIAS} dias",
+               float(n_desatualizadas), 0.0, "FALHA" if n_desatualizadas > 0 else "OK"))
+
+resumo = spark.createDataFrame(linhas, ["executado_em", "verificacao", "valor", "limite", "estado"])
+gravar_delta(resumo, "dq_resumo")
+
+n_falhas = resumo.filter(F.col("estado") == "FALHA").count()
+alerta = spark.createDataFrame([(agora, n_falhas > 0, n_falhas)],
+                               ["executado_em", "alerta", "verificacoes_em_falha"])
+gravar_delta(alerta, "dq_alerta")
+
+display(resumo)
+display(alerta)
 
 # COMMAND ----------
 
